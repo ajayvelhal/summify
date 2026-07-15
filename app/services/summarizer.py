@@ -2,7 +2,6 @@ import os
 import google.generativeai as genai
 
 genai.configure(api_key=os.environ.get("GEMINI_API_KEY"))
-# genai.configure(api_key="AQ.Ab8RN6IdYkWUGNryKK4RzNZR6w_mpXQDOTL6oWfuThaEkKPp0w")  # Replace with your actual API key
 
 def generate_summary(text:str)->str:
   if not  text:
