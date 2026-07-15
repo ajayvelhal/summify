@@ -9,9 +9,7 @@ def generate_summary(text:str)->str:
     return "No text provided for summarization."
 
   try:
-
-
-    model = genai.GenerativeModel("gemini-2.0-flash")
+    model = genai.GenerativeModel("gemini-3.5-flash")
 
     prompt = f"Provide a concise summary of this content:\n\n{text}"
 
