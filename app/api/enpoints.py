@@ -15,17 +15,32 @@ router = APIRouter()
 async def register_user(payload:UserRegisterRequest,db: Session = Depends(getSession)):
   """"Registers a new user into Summify System"""
 
+  name_check_statement = sm.select(User).where(User.name == payload.name)
+  existing_name = db.exec(name_check_statement).first()
   email_check_statement = sm.select(User).where(User.email == payload.email_id)
   existing_email = db.exec(email_check_statement).first()
 
+  if existing_name:
+    raise HTTPException(status_code=400, detail={
+            "status": "failure",
+            "message": "A user with same name already exists"
+        })
+
+
   if existing_email:
-    raise HTTPException(status_code=400,detail = "A user with same email already exists")
+    raise HTTPException(status_code=400, detail={
+            "status": "failure",
+            "message": "A user with same email already exists"
+        })
 
   mobile_check_statement = sm.select(User).where(User.mobile_no == payload.mobile_no)
   mobile_check_statement = db.exec(mobile_check_statement).first()
 
   if mobile_check_statement:
-    raise HTTPException(status_code=400,detail = "A user with same mobile number already exists")
+    raise HTTPException(status_code=400, detail={
+            "status": "failure",
+            "message": "A user with same mobile already exists"
+        })
 
   hashed_pwd = hash_password(payload.password)
 
@@ -35,7 +50,7 @@ async def register_user(payload:UserRegisterRequest,db: Session = Depends(getSes
     gender=payload.gender,
     mobile_no=payload.mobile_no,
     email=payload.email_id,
-    hashed_password=payload.password
+    hashed_password=hashed_pwd
   )
 
   try:

@@ -12,10 +12,8 @@ print("DEBUG SYSTEM KEY CHECK:", os.environ.get("GEMINI_API_KEY"))
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Create the database tables if they don't exist
-    SQLModel.metadata.create_all(engine)
     yield
-    # Perform any cleanup tasks here if needed
+
 
 # FIX 2: Initialize FastAPI ONCE, combining the instance with the lifespan setup
 app = FastAPI(title="SummifyAPI", lifespan=lifespan)
