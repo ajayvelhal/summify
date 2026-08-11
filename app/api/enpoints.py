@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends,HTTPException
 from sqlmodel import select, Session
 import sqlmodel as sm
 from app.db.database import getSession
-from app.db.models import SummaryCache,User
+from app.db.models import SummaryCache, SystemPrompts,User,Roles
 from app.services.scraper import fetch_text_from_url
 from app.services.summarizer import generate_summary
 from app.schemas.user import UserRegisterRequest
@@ -10,6 +10,37 @@ from app.core.security import hash_password
 import datetime
 router = APIRouter()
 
+@router.post("/roles")
+async def create_role(roleName: str,db: Session =Depends(getSession)):
+    """Creates a new role in the system"""
+    existing_role_statement = sm.select(Roles).where(Roles.role_name == roleName)
+    existing_role = db.exec(existing_role_statement).first()
+
+    if existing_role:
+        raise HTTPException(status_code=400, detail={
+            "status": "failure",
+            "message": "A role with same name already exists"
+        })
+
+    new_role = Roles(role_name=roleName)
+
+    try:
+        db.add(new_role)
+        db.commit()
+        db.refresh(new_role)
+    except Exception as e:
+        db.rollback()
+        print(f"Database Error during Operation {e}")
+        raise HTTPException(status_code= 500,detail = "Internal Server Error")
+
+    return {
+        "status": "success",
+        "message" : "Role created successfully",
+        "role" : {
+            "id" : new_role.role_id,
+            "name" : new_role.role_name
+        }
+    }
 
 @router.post("/user")
 async def register_user(payload:UserRegisterRequest,db: Session = Depends(getSession)):
@@ -46,10 +77,11 @@ async def register_user(payload:UserRegisterRequest,db: Session = Depends(getSes
 
   new_user = User(
     name=payload.name,
-    age=payload.age,
+    date_of_birth=payload.dob,
     gender=payload.gender,
     mobile_no=payload.mobile_no,
     email=payload.email_id,
+    role_id=payload.role_id,
     hashed_password=hashed_pwd
   )
 
@@ -66,13 +98,48 @@ async def register_user(payload:UserRegisterRequest,db: Session = Depends(getSes
     "status": "success",
     "message" : "User registered successfully",
     "user" : {
-      "id" : new_user.id,
+      "id" : new_user.user_id,
       "name" : new_user.name,
       "email" : new_user.email
     }
   }
 
+@router.post("/system-prompt")
+async def create_system_prompt(role_id: int,prompt: str, db: Session = Depends(getSession)):
+  """Creates a new system prompt in the database"""
 
+  statemnt = sm.select(Roles).where(Roles.role_id == role_id)
+  role = db.exec(statemnt).first()
+
+  if not role:
+    raise HTTPException(status_code=400, detail={
+            "status": "failure",
+            "message": "Role does not exist"
+        })
+  existing_role_prompt_statement = sm.select(SystemPrompts).where(SystemPrompts.role_id == role_id)
+  existing_prompt = db.exec(existing_role_prompt_statement).first()
+
+  if existing_prompt:
+    raise HTTPException(status_code=400, detail={
+            "status": "failure",
+            "message": "A prompt for this role already exists"
+        })
+  system_prompt = SystemPrompts(role_id=role_id, prompt=prompt)
+
+  try:
+    db.add(system_prompt)
+    db.commit()
+    db.refresh(system_prompt)
+  except Exception as e:
+    db.rollback()
+    print(f"Database Error during Operation {e}")
+    raise HTTPException(status_code= 500,detail = "Internal Server Error")
+
+  return {
+    "status": "success",
+    "message" : "System prompt created successfully",
+    "prompt" : system_prompt
+  }
 
 @router.post("/summarize")
 async def summarize_content(url: str,db: Session = Depends(getSession)):

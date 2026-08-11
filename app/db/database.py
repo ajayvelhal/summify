@@ -1,13 +1,19 @@
+import os
+from pathlib import Path
+from urllib.parse import quote_plus
+
+from dotenv import load_dotenv
 from sqlmodel import SQLModel,create_engine,Session
 
-DB_USER = "postgres"
-DB_PASSWORD = "Nupi.123"  # Leave blank if you didn't set a password during createuser
-DB_HOST = "localhost"
-DB_PORT = "5433"
-DB_NAME = "summify_db"
+load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
+DB_USER = os.environ["DB_USER"]
+DB_PASSWORD = quote_plus(os.environ["DB_PASSWORD"])
+DB_HOST = os.environ["DB_HOST"]
+DB_PORT = os.environ["DB_PORT"]
+DB_NAME = os.environ["DB_NAME"]
 DATABASE_URL = f"postgresql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}"
-
+print(f"DEBUG DATABASE_URL: {DATABASE_URL}")  # Debugging line to check the constructed DATABASE_URL
 engine = create_engine(DATABASE_URL, echo=True)
 
 def create_db_and_tables():
